@@ -1,6 +1,6 @@
 /* ============ CONFIG: edit this block to update the portfolio ============ */
 const C = {
-    // protect: true, // blocks right-click and inspect shortcuts. Set to false while you're developing.
+    protect: true, // blocks right-click and inspect shortcuts. Set to false while you're developing.
     name: "Zylk Mandolado",
     short: "Zylk",
     role: "IT Student | Aspiring Developer",
