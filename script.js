@@ -1,13 +1,13 @@
 /* ============ CONFIG: edit this block to update the portfolio ============ */
 const C = {
-    protect: true, // blocks right-click and inspect shortcuts. Set to false while you're developing.
+    // protect: true, // blocks right-click and inspect shortcuts. Set to false while you're developing.
     name: "Zylk Mandolado",
     short: "Zylk",
     role: "IT Student | Aspiring Developer",
     init: "ZM",
     avatar: "resources/me.jpg", // your picture's file path. This is what every visitor sees.
     email: "zylkmandolado.ap@gmail.com",
-    formKey: "df6f30ab-abf8-4b37-8a74-1768be2d4644", // free key from web3forms.com, sends contact messages to your email
+    formKey: "df6f30ab-abf8-4b37-8a74-1768be2d4644", // Web3Forms key for the contact form
     about: "IT student specializing in Software Engineering",
     focus: "Strengthening my web fundamentals on the path to Software Engineering.",
     playing: ["HTML", "CSS", "JavaScript"],
@@ -153,38 +153,45 @@ function show(id){
   closeAll();bindForm();
 }
 function bindForm(){
-  const f=$("#cf");if(!f)return;
-  const sent=$("#sent"),btn=f.querySelector("button[type=submit]"),label=btn.innerHTML;
-  f.onsubmit=async e=>{
-    e.preventDefault();const d=Object.fromEntries(new FormData(f)),er={};
-    const name=d.name.trim(),email=d.email.trim(),message=d.message.trim();
-    if(name.length<2)er.name="Enter your name (at least 2 characters).";
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))er.email="Enter a valid email address, like name@example.com.";
-    if(message.length<10)er.message="Write a message of at least 10 characters.";
-    ["name","email","message"].forEach(k=>{f[k].classList.toggle("bad",!!er[k]);f.querySelector(`[data-e=${k}]`).textContent=er[k]||""});
+  const form=$("#cf");if(!form)return;
+  const submitBtn=form.querySelector('button[type="submit"]');
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    const d=Object.fromEntries(new FormData(form)),er={};
+    if(d.name.trim().length<2)er.name="Enter your name (at least 2 characters).";
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email.trim()))er.email="Enter a valid email address, like name@example.com.";
+    if(d.message.trim().length<10)er.message="Write a message of at least 10 characters.";
+    ["name","email","message"].forEach(k=>{form[k].classList.toggle("bad",!!er[k]);form.querySelector(`[data-e=${k}]`).textContent=er[k]||""});
     if(Object.keys(er).length){toast("Fix the highlighted fields to send your message.");return}
-    btn.disabled=true;btn.textContent="Sending…";
+
+    const formData=new FormData(form);
+    formData.append("access_key",C.formKey);
+
+    const originalText=submitBtn.innerHTML;
+    submitBtn.textContent="Sending...";
+    submitBtn.disabled=true;
+
     try{
-      const res=await fetch("https://api.web3forms.com/submit",{
-        method:"POST",
-        headers:{"Content-Type":"application/json",Accept:"application/json"},
-        body:JSON.stringify({access_key:C.formKey,subject:"Portfolio message from "+name,from_name:name,name,email,message,botcheck:!!d.botcheck})
-      });
-      const out=await res.json();
-      if(!out.success)throw new Error(out.message);
-      const m=document.createElement("div");m.className="msg";
-      m.innerHTML=`<div class="av" style="width:40px;height:40px"></div><div><b></b><span class="bot">SENT</span><div class="embed"><div class="t"></div><div class="mut" style="margin-top:8px">Delivered to ${C.short}’s email.</div></div></div>`;
-      m.querySelector(".av").textContent=name[0].toUpperCase();
-      m.querySelector("b").textContent=name;m.querySelector(".t").textContent=message;
-      sent.prepend(m);f.reset();toast("Message sent.");
-    }catch(err){
-      console.error(err);
-      const a=document.createElement("a");a.className="link";a.textContent="Send it from your email app instead";
-      a.href=`mailto:${C.email}?subject=${encodeURIComponent("Portfolio message from "+name)}&body=${encodeURIComponent(message+"\n\n"+email)}`;
-      sent.replaceChildren(a);
-      toast("Message not sent. Try again or use the email link.");
+      const response=await fetch("https://api.web3forms.com/submit",{method:"POST",body:formData});
+      const data=await response.json();
+      if(response.ok&&data.success){
+        const name=formData.get("name").trim(),m=document.createElement("div");m.className="msg";
+        m.innerHTML=`<div class="av" style="width:40px;height:40px"></div><div><b></b><span class="bot">SENT</span><div class="embed"><div class="t"></div><div class="mut" style="margin-top:8px">Delivered to ${C.short}’s email.</div></div></div>`;
+        m.querySelector(".av").textContent=name[0].toUpperCase();
+        m.querySelector("b").textContent=name;
+        m.querySelector(".t").textContent=formData.get("message").trim();
+        $("#sent")?.prepend(m);
+        form.reset();
+        toast("Message sent.");
+      }else{
+        alert("Error: "+data.message);
+      }
+    }catch(error){
+      console.error(error);
+      alert("Something went wrong. Please try again.");
     }finally{
-      btn.disabled=false;btn.innerHTML=label;
+      submitBtn.innerHTML=originalText;
+      submitBtn.disabled=false;
     }
   };
 }
